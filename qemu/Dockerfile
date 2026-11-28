@@ -38,6 +38,9 @@ RUN if [ "${TARGETARCH}" != "amd64" ]; then \
           arm64) \
                TARGETS="aarch64-linux-user"; BIN="qemu-aarch64" \
                ;; \
+          riscv64) \
+               TARGETS="riscv64-linux-user"; BIN="qemu-riscv64" \
+               ;; \
           *) exit 1 ;; \
      esac && \
      curl -fsSLO "https://download.qemu.org/qemu-${QEMU_VERSION}.tar.xz" && \
