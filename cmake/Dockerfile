@@ -48,6 +48,8 @@ FROM ubuntu:22.04 AS base-riscv64
 FROM base-${TARGETARCH}${TARGETVARIANT} AS openssl-build
 
 ARG OPENSSL_VERSION
+ARG TARGETARCH
+ARG TARGETVARIANT
 
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates curl perl
 
