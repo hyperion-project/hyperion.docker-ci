@@ -47,11 +47,11 @@ jobs:
         run: docker buildx imagetools inspect ghcr.io/${{ env.REPOSITORY }}/qemu:${{ env.QEMU_VERSION }} > /dev/null 2>&1 && echo "exists=true" >> ${GITHUB_OUTPUT} || true
 
       - name: 👷 Build and 🚀 Push to GitHub Container/Package Registry
-        if: ${{ steps.check.outputs.exists != 'true' }}
+        # if: ${{ steps.check.outputs.exists != 'true' }}
         uses: docker/build-push-action@v7
         with:
           context: ./qemu
-          platforms: linux/amd64,linux/arm64,linux/arm/v6,linux/arm/v7,linux/riscv64
+          platforms: linux/riscv64
           allow: security.insecure
           provenance: false
           push: true
