@@ -1,13 +1,14 @@
 ARG QEMU_VERSION=11.1.1
 
-FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS passthrough
+FROM debian:bookworm-slim AS passthrough
 RUN mkdir -p /out && \
     printf '#!/bin/sh\nexec "$@"\n' > /out/qemu-static && \
     chmod +x /out/qemu-static
 
-FROM --platform=$BUILDPLATFORM ubuntu:24.04 AS qemu-build
+FROM ubuntu:24.04 AS qemu-build
 
 ARG QEMU_VERSION
+ARG DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH
 ARG TARGETVARIANT
 
@@ -65,7 +66,7 @@ RUN if [ "${TARGETARCH}" != "amd64" ]; then \
      ninja -j"$(nproc)" && \
      mkdir -p /out && \
      test -x "/build/${BIN}" && \
-     ${CROSS_PREFIX}strip -o "/out/qemu-static" "/build/${BIN}" && \
+     strip -o "/out/qemu-static" "/build/${BIN}" && \
      test -x /out/qemu-static; \
 fi
 

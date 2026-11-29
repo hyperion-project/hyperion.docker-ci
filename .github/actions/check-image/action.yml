@@ -1,0 +1,61 @@
+
+name: Check multi-arch image
+description: >
+  Checks whether an image tag exists in the registry AND contains all
+  requested platforms. Sets `exists=true` only if every platform is present.
+
+inputs:
+  image:
+    description: Full image reference including tag (e.g. ghcr.io/hyperion-project/qemu:11.1.1)
+    required: true
+  platforms:
+    description: Comma-separated list of required platforms (e.g. linux/amd64,linux/arm/v7)
+    required: true
+
+outputs:
+  exists:
+    description: "'true' if the image exists with all requested platforms, otherwise 'false'"
+    value: ${{ steps.check.outputs.exists }}
+
+runs:
+  using: composite
+  steps:
+    - name: 🔍 Check image and platforms
+      id: check
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        PLATFORMS: ${{ inputs.platforms }}
+      run: |
+        set -uo pipefail
+
+        if ! raw="$(docker buildx imagetools inspect "${IMAGE}" --raw 2>/dev/null)"; then
+          echo "Image ${IMAGE} not found"
+          echo "exists=false" >> "${GITHUB_OUTPUT}"
+          exit 0
+        fi
+
+        existing="$(jq -r '
+          .manifests[]? | .platform
+          | select(. != null and .os != "unknown")
+          | .os + "/" + .architecture
+            + (if ((.variant // "") == "") or (.architecture == "arm64" and .variant == "v8")
+               then "" else "/" + .variant end)' <<< "${raw}")"
+
+        echo "Platforms in ${IMAGE}:"
+        echo "${existing:-<none>}" | sed 's/^/  /'
+
+        missing=()
+        for platform in ${PLATFORMS//,/ }; do
+          if ! grep -qxF "${platform}" <<< "${existing}"; then
+            echo "Missing platform: ${platform}"
+            missing+=("${platform}")
+          fi
+        done
+
+        if [ "${#missing[@]}" -eq 0 ]; then
+          echo "All platforms present"
+          echo "exists=true" >> "${GITHUB_OUTPUT}"
+        else
+          echo "exists=false" >> "${GITHUB_OUTPUT}"
+        fi

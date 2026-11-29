@@ -15,12 +15,13 @@ env:
   QEMU_VERSION: 11.1.1
   CMAKE_VERSION: 3.28.3
   OPENSSL_VERSION: 3.6.0
+  PLATFORMS: linux/riscv64
 
 jobs:
 
   build_qemu:
     name: Build QEMU
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ env.QEMU_VERSION }}
     steps:
@@ -44,14 +45,17 @@ jobs:
 
       - name: 🔍 Check if image already exists
         id: check
-        run: docker buildx imagetools inspect ghcr.io/${{ env.REPOSITORY }}/qemu:${{ env.QEMU_VERSION }} > /dev/null 2>&1 && echo "exists=true" >> ${GITHUB_OUTPUT} || true
+        uses: ./.github/actions/check-image
+        with:
+          image: ghcr.io/${{ env.REPOSITORY }}/qemu:${{ env.QEMU_VERSION }}
+          platforms: ${{ env.PLATFORMS }}
 
       - name: 👷 Build and 🚀 Push to GitHub Container/Package Registry
-        if: ${{ steps.check.outputs.exists != 'true' }}
+        # if: ${{ steps.check.outputs.exists != 'true' }}
         uses: docker/build-push-action@v7
         with:
           context: ./qemu
-          platforms: linux/amd64,linux/arm64,linux/arm/v6,linux/arm/v7,linux/riscv64
+          platforms: ${{ env.PLATFORMS }}
           allow: security.insecure
           provenance: false
           push: true
@@ -60,49 +64,52 @@ jobs:
           build-args: |
             QEMU_VERSION=${{ env.QEMU_VERSION }}
 
-  build_cmake:
-    name: Build CMake
-    runs-on: ubuntu-24.04-arm
-    outputs:
-      version: ${{ env.CMAKE_VERSION }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+  # build_cmake:
+  #   name: Build CMake
+  #   runs-on: ubuntu-24.04-arm
+  #   outputs:
+  #     version: ${{ env.CMAKE_VERSION }}
+  #   steps:
+  #     - name: Checkout
+  #       uses: actions/checkout@v7
 
-      - name: ✅ Determine current Repository
-        if: ${{ !startsWith(github.repository, env.REPOSITORY) }}
-        run: echo "REPOSITORY=$(echo '${{ github.actor }}' | tr '[:upper:]' '[:lower:]')" >> ${GITHUB_ENV}
+  #     - name: ✅ Determine current Repository
+  #       if: ${{ !startsWith(github.repository, env.REPOSITORY) }}
+  #       run: echo "REPOSITORY=$(echo '${{ github.actor }}' | tr '[:upper:]' '[:lower:]')" >> ${GITHUB_ENV}
 
-      - name: 🐳 Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+  #     - name: 🐳 Set up Docker Buildx
+  #       uses: docker/setup-buildx-action@v4
 
-      - name: 🔑 Login to GitHub Container Registry
-        if: ${{ env.SECRET_DOCKER_CI != null }}
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.DOCKER_CI }}
+  #     - name: 🔑 Login to GitHub Container Registry
+  #       if: ${{ env.SECRET_DOCKER_CI != null }}
+  #       uses: docker/login-action@v4
+  #       with:
+  #         registry: ghcr.io
+  #         username: ${{ github.actor }}
+  #         password: ${{ secrets.DOCKER_CI }}
 
-      - name: 🔍 Check if image already exists
-        id: check
-        run: docker buildx imagetools inspect ghcr.io/${{ env.REPOSITORY }}/cmake:${{ env.CMAKE_VERSION }} > /dev/null 2>&1 && echo "exists=true" >> ${GITHUB_OUTPUT} || true
+  #     - name: 🔍 Check if image already exists
+  #       id: check
+  #       uses: ./.github/actions/check-image
+  #       with:
+  #         image: ghcr.io/${{ env.REPOSITORY }}/cmake:${{ env.CMAKE_VERSION }}
+  #         platforms: ${{ env.PLATFORMS }}
 
-      - name: 👷 Build and 🚀 Push to GitHub Container/Package Registry
-        # if: ${{ steps.check.outputs.exists != 'true' }}
-        uses: docker/build-push-action@v7
-        with:
-          context: ./cmake
-          file: ./cmake/Dockerfile
-          platforms: linux/riscv64
-          allow: security.insecure
-          provenance: false
-          push: true
-          tags: ghcr.io/${{ env.REPOSITORY }}/cmake:${{ env.CMAKE_VERSION }}
-          labels: org.opencontainers.image.source=https://github.com/${{ env.REPOSITORY }}
-          build-args: |
-            CMAKE_VERSION=${{ env.CMAKE_VERSION }}
-            OPENSSL_VERSION=${{ env.OPENSSL_VERSION }}
+  #     - name: 👷 Build and 🚀 Push to GitHub Container/Package Registry
+  #       if: ${{ steps.check.outputs.exists != 'true' }}
+  #       uses: docker/build-push-action@v7
+  #       with:
+  #         context: ./cmake
+  #         file: ./cmake/Dockerfile
+  #         platforms: ${{ env.PLATFORMS }}
+  #         allow: security.insecure
+  #         provenance: false
+  #         push: true
+  #         tags: ghcr.io/${{ env.REPOSITORY }}/cmake:${{ env.CMAKE_VERSION }}
+  #         labels: org.opencontainers.image.source=https://github.com/${{ env.REPOSITORY }}
+  #         build-args: |
+  #           CMAKE_VERSION=${{ env.CMAKE_VERSION }}
+  #           OPENSSL_VERSION=${{ env.OPENSSL_VERSION }}
 
   # ubuntu_debian_fedora:
   #   name: 🐧 ${{ matrix.os.description }} Qt ${{ matrix.qt_version }}
