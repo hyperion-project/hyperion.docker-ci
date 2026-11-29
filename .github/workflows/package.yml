@@ -15,12 +15,13 @@ env:
   QEMU_VERSION: 11.1.1
   CMAKE_VERSION: 3.28.3
   OPENSSL_VERSION: 3.6.0
+  PLATFORMS: linux/amd64,linux/arm64,linux/arm/v6,linux/arm/v7,linux/riscv64
 
 jobs:
 
   build_qemu:
     name: Build QEMU
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ env.QEMU_VERSION }}
     steps:
@@ -44,14 +45,17 @@ jobs:
 
       - name: 🔍 Check if image already exists
         id: check
-        run: docker buildx imagetools inspect ghcr.io/${{ env.REPOSITORY }}/qemu:${{ env.QEMU_VERSION }} > /dev/null 2>&1 && echo "exists=true" >> ${GITHUB_OUTPUT} || true
+        uses: ./.github/actions/check-image
+        with:
+          image: ghcr.io/${{ env.REPOSITORY }}/qemu:${{ env.QEMU_VERSION }}
+          platforms: ${{ env.PLATFORMS }}
 
       - name: 👷 Build and 🚀 Push to GitHub Container/Package Registry
         if: ${{ steps.check.outputs.exists != 'true' }}
         uses: docker/build-push-action@v7
         with:
           context: ./qemu
-          platforms: linux/amd64,linux/arm64,linux/arm/v6,linux/arm/v7
+          platforms: ${{ env.PLATFORMS }}
           allow: security.insecure
           provenance: false
           push: true
@@ -86,7 +90,10 @@ jobs:
 
       - name: 🔍 Check if image already exists
         id: check
-        run: docker buildx imagetools inspect ghcr.io/${{ env.REPOSITORY }}/cmake:${{ env.CMAKE_VERSION }} > /dev/null 2>&1 && echo "exists=true" >> ${GITHUB_OUTPUT} || true
+        uses: ./.github/actions/check-image
+        with:
+          image: ghcr.io/${{ env.REPOSITORY }}/cmake:${{ env.CMAKE_VERSION }}
+          platforms: ${{ env.PLATFORMS }}
 
       - name: 👷 Build and 🚀 Push to GitHub Container/Package Registry
         if: ${{ steps.check.outputs.exists != 'true' }}
@@ -94,7 +101,7 @@ jobs:
         with:
           context: ./cmake
           file: ./cmake/Dockerfile
-          platforms: linux/amd64,linux/arm64,linux/arm/v6,linux/arm/v7
+          platforms: ${{ env.PLATFORMS }}
           allow: security.insecure
           provenance: false
           push: true
@@ -112,15 +119,15 @@ jobs:
       matrix:
         os: [
           # Ubuntu
-          { distribution: ubuntu, codename: jammy,    description: Ubuntu 22.04 LTS (Jammy Jellyfish),  target_platform: "['amd64', 'arm64', 'armv7']" },
-          { distribution: ubuntu, codename: noble,    description: Ubuntu 24.04 LTS (Noble Numbat),     target_platform: "['amd64', 'arm64', 'armv7']" },
+          { distribution: ubuntu, codename: jammy,    description: Ubuntu 22.04 LTS (Jammy Jellyfish),  target_platform: "['amd64', 'arm64', 'armv7', 'riscv64']" },
+          { distribution: ubuntu, codename: noble,    description: Ubuntu 24.04 LTS (Noble Numbat),     target_platform: "['amd64', 'arm64', 'armv7', 'riscv64']" },
           { distribution: ubuntu, codename: resolute, description: Ubuntu 26.04 LTS (Resolute Raccoon), target_platform: "['amd64', 'arm64', 'armv7']" },
           { distribution: ubuntu, codename: stonking, description: Ubuntu 26.10 (Stonking Stingray),    target_platform: "['amd64', 'arm64', 'armv7']" },
          
           # Debian
           { distribution: debian, codename: bookworm, description: Debian 12.x (Bookworm),              target_platform: "['amd64', 'arm64', 'armv6', 'armv7']" },
-          { distribution: debian, codename: trixie,   description: Debian 13.x (Trixie),                target_platform: "['amd64', 'arm64', 'armv6', 'armv7']" },
-          { distribution: debian, codename: forky,    description: Debian 14.x (Forky),                 target_platform: "['amd64', 'arm64', 'armv6', 'armv7']" },
+          { distribution: debian, codename: trixie,   description: Debian 13.x (Trixie),                target_platform: "['amd64', 'arm64', 'armv6', 'armv7', 'riscv64']" },
+          { distribution: debian, codename: forky,    description: Debian 14.x (Forky),                 target_platform: "['amd64', 'arm64', 'armv6', 'armv7', 'riscv64']" },
           
           # Fedora
           { distribution: fedora, codename: 42,       description: Fedora 42,                           target_platform: "['amd64', 'arm64']" },

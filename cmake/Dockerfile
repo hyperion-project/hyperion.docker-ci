@@ -39,31 +39,37 @@ COPY --from=raspbian-base /tmp/rootfs /
 # armv7 (Ubuntu 22.04) (glibc 2.35)
 FROM ubuntu:22.04 AS base-armv7
 
+# riscv64 (Ubuntu 22.04) (glibc 2.35)
+FROM ubuntu:22.04 AS base-riscv64
+
 # ------------------------------------------
-# Stage 3: OpenSSL (arm only)
+# Stage 3: OpenSSL (armv6/armv7/riscv64 only)
 # ------------------------------------------
 FROM base-${TARGETARCH}${TARGETVARIANT} AS openssl-build
 
 ARG OPENSSL_VERSION
+ARG TARGETARCH
+ARG TARGETVARIANT
 
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates curl perl
 
 # OpenSSL
-RUN case "${TARGETVARIANT}" in \
-        v6) MARCH="-march=armv6" ;; \
-        v7) MARCH="-march=armv7-a" ;; \
-        *)  MARCH="" ;; \
+RUN case "${TARGETARCH}${TARGETVARIANT}" in \
+        armv6)   CONF="linux-armv4 -march=armv6 -mfpu=vfp -mfloat-abi=hard" ;; \
+        armv7)   CONF="linux-armv4 -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=hard" ;; \
+        riscv64) CONF="linux64-riscv64" ;; \
+        *) exit 1 ;; \
     esac && \
     mkdir -p /opt/openssl/src && cd /opt/openssl/src && \
     curl -fsSLO "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz" && \
     tar -xzf "openssl-${OPENSSL_VERSION}.tar.gz" && \
     cd "openssl-${OPENSSL_VERSION}" && \
-    ./Configure linux-armv4 ${MARCH} --prefix=/opt/openssl --libdir=lib no-asm no-shared no-tests && \
+    ./Configure ${CONF} --prefix=/opt/openssl --libdir=lib no-asm no-shared no-tests && \
     make -j"$(nproc)" install_dev && \
     cd / && rm -rf /opt/openssl/src
 
 # ------------------------------------------
-# Stage 4: CMake (arm only)
+# Stage 4: CMake (armv6/armv7/riscv64 only)
 # ------------------------------------------
 FROM openssl-build AS cmake-build
 
@@ -77,9 +83,9 @@ WORKDIR /src
 RUN curl -fsSLO "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}.tar.gz" && \
     tar -xzf "cmake-${CMAKE_VERSION}.tar.gz" --strip-components 1 && \
     mkdir /build && cd /build && \
-    case "${TARGETVARIANT}" in \
-        v6|v7) EXTRA_C_FLAGS='-DCMAKE_C_STANDARD_LIBRARIES=-latomic' ;; \
-        *)     EXTRA_C_FLAGS='' ;; \
+    case "${TARGETARCH}${TARGETVARIANT}" in \
+        armv6|armv7) PKG="linux-${TARGETARCH}${TARGETVARIANT}l"; EXTRA_C_FLAGS="-DCMAKE_C_STANDARD_LIBRARIES=-latomic" ;; \
+        riscv64)     PKG="linux-riscv64"; EXTRA_C_FLAGS="" ;; \
     esac && \
     /src/bootstrap --parallel="$(nproc)" --generator=Ninja -- \
         -DCMAKE_BUILD_TYPE=Release \
@@ -96,17 +102,20 @@ RUN curl -fsSLO "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VER
         -DBUILD_QtDialog=OFF \
         -DBUILD_TESTING=OFF \
         -DCMake_TEST_BOOTSTRAP=FALSE \
-        -DCPACK_SYSTEM_NAME="linux-${TARGETARCH}${TARGETVARIANT}l" && \
+        -DCPACK_SYSTEM_NAME="${PKG}" && \
     ninja -j"$(nproc)" && \
     bin/cpack -G STGZ && \
     mkdir /out && \
-    mv cmake-*-linux-"${TARGETARCH}${TARGETVARIANT}l".* /out/
+    mv cmake-*-"${PKG}".* /out/
 
 # ------------------------------------------
 # Stage 5: Final image
 # ------------------------------------------
 
 FROM scratch AS cmake-arm
+COPY --from=cmake-build /out/ /cmake/
+
+FROM scratch AS cmake-riscv64
 COPY --from=cmake-build /out/ /cmake/
 
 FROM scratch AS cmake-amd64
