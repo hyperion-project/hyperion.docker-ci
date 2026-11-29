@@ -55,11 +55,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 
 # OpenSSL
 RUN case "${TARGETARCH}${TARGETVARIANT}" in \
-        armv6)   CONF="linux-armv4 -march=armv6" ;; \
-        armv7)   CONF="linux-armv4 -march=armv7-a" ;; \
-        riscv64) CONF="linux64-riscv64" ;; \
-        *) exit 1 ;; \
+        armv6|armv7) CONF="linux-armv4" ;; \
+        riscv64)     CONF="linux64-riscv64" ;; \
+        *) echo "Unsupported platform: '${TARGETARCH}${TARGETVARIANT}'" >&2; exit 1 ;; \
     esac && \
+    echo "TARGETVARIANT: '${TARGETVARIANT}'" && \
+    echo "TARGETARCH: '${TARGETARCH}'" && \
     mkdir -p /opt/openssl/src && cd /opt/openssl/src && \
     curl -fsSLO "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz" && \
     tar -xzf "openssl-${OPENSSL_VERSION}.tar.gz" && \
