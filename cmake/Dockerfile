@@ -43,7 +43,7 @@ FROM ubuntu:22.04 AS base-armv7
 FROM ubuntu:22.04 AS base-riscv64
 
 # ------------------------------------------
-# Stage 3: OpenSSL (arm/riscv64 only)
+# Stage 3: OpenSSL (armv6/armv7/riscv64 only)
 # ------------------------------------------
 FROM base-${TARGETARCH}${TARGETVARIANT} AS openssl-build
 
@@ -69,7 +69,7 @@ RUN case "${TARGETARCH}${TARGETVARIANT}" in \
     cd / && rm -rf /opt/openssl/src
 
 # ------------------------------------------
-# Stage 4: CMake (arm only)
+# Stage 4: CMake (armv6/armv7/riscv64 only)
 # ------------------------------------------
 FROM openssl-build AS cmake-build
 
