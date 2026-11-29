@@ -35,7 +35,7 @@ jobs:
 
   build_and_push:
     name: 👷 Build ${{ matrix.target_platform }}
-    runs-on: ${{ matrix.target_platform == 'amd64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    runs-on: ${{ matrix.target_platform == 'riscv64' && 'ubuntu-24.04-riscv' || (matrix.target_platform == 'amd64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm') }}
     strategy:
       fail-fast: false
       matrix:
