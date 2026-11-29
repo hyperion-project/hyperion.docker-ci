@@ -43,7 +43,7 @@ FROM ubuntu:22.04 AS base-armv7
 FROM ubuntu:22.04 AS base-riscv64
 
 # ------------------------------------------
-# Stage 3: OpenSSL (arm only)
+# Stage 3: OpenSSL (arm/riscv64 only)
 # ------------------------------------------
 FROM base-${TARGETARCH}${TARGETVARIANT} AS openssl-build
 
@@ -55,12 +55,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 
 # OpenSSL
 RUN case "${TARGETARCH}${TARGETVARIANT}" in \
-        armv6|armv7) CONF="linux-armv4" ;; \
-        riscv64)     CONF="linux64-riscv64" ;; \
-        *) echo "Unsupported platform: '${TARGETARCH}${TARGETVARIANT}'" >&2; exit 1 ;; \
+        armv6)   CONF="linux-armv4 -march=armv6 -mfpu=vfp -mfloat-abi=hard" ;; \
+        armv7)   CONF="linux-armv4 -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=hard" ;; \
+        riscv64) CONF="linux64-riscv64" ;; \
+        *) exit 1 ;; \
     esac && \
-    echo "TARGETVARIANT: '${TARGETVARIANT}'" && \
-    echo "TARGETARCH: '${TARGETARCH}'" && \
     mkdir -p /opt/openssl/src && cd /opt/openssl/src && \
     curl -fsSLO "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz" && \
     tar -xzf "openssl-${OPENSSL_VERSION}.tar.gz" && \
