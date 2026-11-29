@@ -1,11 +1,11 @@
 ARG QEMU_VERSION=11.1.1
 
-FROM debian:bookworm-slim AS passthrough
+FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS passthrough
 RUN mkdir -p /out && \
     printf '#!/bin/sh\nexec "$@"\n' > /out/qemu-static && \
     chmod +x /out/qemu-static
 
-FROM ubuntu:24.04 AS qemu-build
+FROM --platform=$BUILDPLATFORM ubuntu:24.04 AS qemu-build
 
 ARG QEMU_VERSION
 ARG DEBIAN_FRONTEND=noninteractive
