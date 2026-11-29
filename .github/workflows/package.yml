@@ -15,7 +15,7 @@ env:
   QEMU_VERSION: 11.1.1
   CMAKE_VERSION: 3.28.3
   OPENSSL_VERSION: 3.6.0
-  PLATFORMS: linux/riscv64
+  PLATFORMS: linux/amd64,linux/arm64,linux/arm/v6,linux/arm/v7,linux/riscv64
 
 jobs:
 
