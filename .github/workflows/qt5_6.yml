@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         target_platform: ${{ fromJson(inputs.target_platform) }}
-        target_lookup: [{ 'amd64': 'linux/amd64', 'arm64': 'linux/arm64', 'armv6': 'linux/arm/v6', 'armv7': 'linux/arm/v7' }]
+        target_lookup: [{ 'amd64': 'linux/amd64', 'arm64': 'linux/arm64', 'armv6': 'linux/arm/v6', 'armv7': 'linux/arm/v7', 'riscv64': 'linux/riscv64' }]
 
     steps:
       - name: 👀 Checkout
